@@ -2,3 +2,10 @@ node_modules/
 .env
 __pycache__/
 *.log
+
+# Java / Maven build output and IDE files
+target/
+*.class
+.idea/
+*.iml
+.vscode/
