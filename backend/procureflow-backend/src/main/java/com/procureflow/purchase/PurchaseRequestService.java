@@ -1,16 +1,17 @@
 package com.procureflow.purchase;
 
+import com.procureflow.common.ForbiddenException;
 import com.procureflow.common.NotFoundException;
 import com.procureflow.user.User;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.procureflow.common.NotFoundException;
+
 /**
  * Workflow for purchase requests: create, submit, approve, reject.
- * The entity PurchaseRequest decides whether a change is allowed;
- * this service loads the request, asks it to change, and lets Spring save it.
+ * The entity PurchaseRequest decides whether a status change is allowed;
+ * this service checks who is acting and lets Spring save the change.
  */
 @Service
 public class PurchaseRequestService {
@@ -24,7 +25,6 @@ public class PurchaseRequestService {
     /** Employee starts a new request. It is saved as DRAFT. */
     @Transactional
     public PurchaseRequest createDraft(User requester, String title, BigDecimal amount) {
-        // Input check: money must be positive. The database CHECK also enforces this.
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException("Amount must be greater than zero");
         }
@@ -43,18 +43,20 @@ public class PurchaseRequestService {
         return request;
     }
 
-    /** Manager approves a submitted request. */
+    /** Manager approves a request from one of their own employees. */
     @Transactional
-    public PurchaseRequest approve(Long requestId) {
+    public PurchaseRequest approve(Long requestId, User manager) {
         PurchaseRequest request = findById(requestId);
+        checkIsRequesterManager(request, manager);
         request.approve();
         return request;
     }
 
-    /** Manager rejects a submitted request. */
+    /** Manager rejects a request from one of their own employees. */
     @Transactional
-    public PurchaseRequest reject(Long requestId) {
+    public PurchaseRequest reject(Long requestId, User manager) {
         PurchaseRequest request = findById(requestId);
+        checkIsRequesterManager(request, manager);
         request.reject();
         return request;
     }
@@ -65,10 +67,19 @@ public class PurchaseRequestService {
         return purchaseRequestRepository.findByRequesterId(requester.getId());
     }
 
-    /** All requests waiting for a manager's decision. */
+    /** Requests waiting for this manager's decision: only their own team's requests. */
     @Transactional(readOnly = true)
-    public List<PurchaseRequest> listSubmitted() {
-        return purchaseRequestRepository.findByStatus(PurchaseRequestStatus.SUBMITTED);
+    public List<PurchaseRequest> listSubmittedFor(User manager) {
+        return purchaseRequestRepository.findByStatusAndRequesterManagerId(
+                PurchaseRequestStatus.SUBMITTED, manager.getId());
+    }
+
+    /** The manager may decide only if they are assigned to the employee who made the request. */
+    private void checkIsRequesterManager(PurchaseRequest request, User manager) {
+        User assigned = request.getRequester().getManager();
+        if (assigned == null || !assigned.getId().equals(manager.getId())) {
+            throw new ForbiddenException("Only the requester's manager can decide this request");
+        }
     }
 
     private PurchaseRequest findById(Long requestId) {

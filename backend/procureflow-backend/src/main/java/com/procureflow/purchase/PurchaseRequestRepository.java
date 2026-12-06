@@ -12,6 +12,9 @@ public interface PurchaseRequestRepository extends JpaRepository<PurchaseRequest
     /** All requests made by one employee. Uses the requester_id index. */
     List<PurchaseRequest> findByRequesterId(Long requesterId);
 
-    /** All requests in one state, e.g. SUBMITTED for managers to review. Uses the status index. */
+    /** All requests in one state. Uses the status index. */
     List<PurchaseRequest> findByStatus(PurchaseRequestStatus status);
+
+    /** Requests in one state from employees who report to this manager. */
+    List<PurchaseRequest> findByStatusAndRequesterManagerId(PurchaseRequestStatus status, Long managerId);
 }

@@ -44,6 +44,10 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest()
                 .body(Map.of("message", "Validation failed", "fields", fields));
     }
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Map<String, Object>> forbidden(ForbiddenException ex) {
+        return error(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
 
     private ResponseEntity<Map<String, Object>> error(HttpStatus status, String message) {
         return ResponseEntity.status(status).body(Map.of("message", String.valueOf(message)));

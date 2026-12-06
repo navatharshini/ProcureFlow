@@ -37,13 +37,16 @@ public class SecurityConfig {
                     (request, response, authException) ->
                             response.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/health", "/api/auth/login").permitAll()
+                    // "/error" is where Spring sends 403/404 responses. It must be public,
+                    // otherwise every error is turned into 401.
+                    .requestMatchers("/api/health", "/api/auth/login", "/error").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/purchase-requests").hasRole("EMPLOYEE")
                     .requestMatchers(HttpMethod.GET, "/api/purchase-requests/mine").hasRole("EMPLOYEE")
                     .requestMatchers(HttpMethod.POST, "/api/purchase-requests/*/submit").hasRole("EMPLOYEE")
                     .requestMatchers(HttpMethod.GET, "/api/purchase-requests/submitted").hasRole("MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/purchase-requests/*/approve").hasRole("MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/purchase-requests/*/reject").hasRole("MANAGER")
+                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .anyRequest().authenticated())
             // Check the token before Spring's own login check.
             .addFilterBefore(new JwtAuthenticationFilter(jwtService),

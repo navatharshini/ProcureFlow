@@ -54,19 +54,20 @@ public class PurchaseRequestController {
     }
 
     @GetMapping("/submitted")
-    public List<PurchaseRequestResponse> submitted() {
-        return service.listSubmitted().stream()
+    public List<PurchaseRequestResponse> submitted(Authentication authentication) {
+        User manager = currentUserService.require(authentication);
+        return service.listSubmittedFor(manager).stream()
                 .map(PurchaseRequestResponse::from)
                 .toList();
     }
 
     @PostMapping("/{id}/approve")
-    public PurchaseRequestResponse approve(@PathVariable Long id) {
-        return PurchaseRequestResponse.from(service.approve(id));
+    public PurchaseRequestResponse approve(@PathVariable Long id, Authentication authentication) {
+        return PurchaseRequestResponse.from(service.approve(id, currentUserService.require(authentication)));
     }
 
     @PostMapping("/{id}/reject")
-    public PurchaseRequestResponse reject(@PathVariable Long id) {
-        return PurchaseRequestResponse.from(service.reject(id));
+    public PurchaseRequestResponse reject(@PathVariable Long id, Authentication authentication) {
+        return PurchaseRequestResponse.from(service.reject(id, currentUserService.require(authentication)));
     }
 }
