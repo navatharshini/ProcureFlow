@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: procureflow-postgres
+    environment:
+      POSTGRES_DB: procureflow
+      POSTGRES_USER: procureflow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-procureflow_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - procureflow-pgdata:/var/lib/postgresql/data
+
+volumes:
+  procureflow-pgdata:
